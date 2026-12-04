@@ -85,16 +85,19 @@ const ExportService = (() => {
     let budgetSectionRow = null;
     let budgetRows = [];
     if (summary.reportingPeriodClinicCost !== null) {
+      const displayedRatio = Number.isFinite(summary.valueToCostRatio)
+        ? Number(summary.valueToCostRatio.toFixed(2))
+        : null;
       budgetSectionRow = rows.length;
       rows.push(["Clinic Cost and Estimated Value"]);
       budgetRows = [
         ["Reported Clinic Cost", summary.reportingPeriodClinicCost],
         ["Reporting Period Days", summary.reportingPeriodDays],
         [AppCopy.exportCopy.labels.total, summary.totalEstimatedValue],
-        ["Estimated Value per $1 of Reported Clinic Cost", summary.valueToCostRatio],
-        ["Estimated Value as a Share of Reported Clinic Cost (%)", summary.reportingPeriodClinicCost > 0
-          ? summary.totalEstimatedValue / summary.reportingPeriodClinicCost * 100
-          : null],
+        ["Estimated Value per $1 of Reported Clinic Cost", displayedRatio],
+        ["Estimated Value as a Percentage of Reported Clinic Cost", displayedRatio === null
+          ? null
+          : displayedRatio],
       ];
       rows.push(...budgetRows);
       rows.push(["Cost Note", AppCopy.summary.costComparisonNote]);
@@ -272,6 +275,10 @@ const ExportService = (() => {
     if (budgetSectionRow !== null) {
       formatCurrency(budgetSectionRow + 1, 1);
       formatCurrency(budgetSectionRow + 3, 1);
+      const clinicCostShareCell = sheet[XLSX.utils.encode_cell({ r: budgetSectionRow + 5, c: 1 })];
+      if (clinicCostShareCell) {
+        clinicCostShareCell.s = { ...(clinicCostShareCell.s || {}), numFmt: "0.00%" };
+      }
     }
     for (const [headerRow, endRow] of [
       ...(valueRankingHeaderRow === null ? [] : [[valueRankingHeaderRow, valueRankingEndRow]]),
@@ -367,6 +374,9 @@ const ExportService = (() => {
 
     const costSectionRow = addSection("Cost and Value Comparison");
     const costRow = rows.length;
+    const displayedRatio = Number.isFinite(summary.valueToCostRatio)
+      ? Number(summary.valueToCostRatio.toFixed(2))
+      : null;
     rows.push([
       "Reported Clinic Cost",
       summary.reportingPeriodClinicCost === null ? "Not reported" : summary.reportingPeriodClinicCost,
@@ -375,14 +385,12 @@ const ExportService = (() => {
     currencyCells.push([costRow, 1], [costRow + 1, 1]);
     rows.push([
       "Estimated Value per $1 of Reported Clinic Cost",
-      summary.valueToCostRatio === null ? "Not available" : summary.valueToCostRatio,
+      displayedRatio === null ? "Not available" : displayedRatio,
     ]);
     currencyCells.push([costRow + 2, 1]);
     rows.push([
-      "Estimated Value as a Share of Reported Clinic Cost",
-      summary.reportingPeriodClinicCost > 0
-        ? summary.volunteerValue / summary.reportingPeriodClinicCost
-        : "Not available",
+      "Estimated Value as a Percentage of Reported Clinic Cost",
+      displayedRatio === null ? "Not available" : displayedRatio,
     ]);
     percentageCells.push([costRow + 3, 1]);
     const costNoteRow = rows.length;
@@ -495,7 +503,7 @@ const ExportService = (() => {
     });
     percentageCells.forEach(([row, column]) => {
       const cell = sheet[XLSX.utils.encode_cell({ r: row, c: column })];
-      if (cell) cell.s = { ...(cell.s || {}), numFmt: "0.0%" };
+      if (cell) cell.s = { ...(cell.s || {}), numFmt: "0.00%" };
     });
     for (let row = rolesDataStartRow; row <= rolesTotalRow; row += 1) {
       [3, 4].forEach(column => {
@@ -576,6 +584,9 @@ const ExportService = (() => {
 
     const costSectionRow = addSection("Cost and Value Comparison");
     const costRow = rows.length;
+    const displayedRatio = Number.isFinite(summary.valueToCostRatio)
+      ? Number(summary.valueToCostRatio.toFixed(2))
+      : null;
     rows.push([
       "Reported Clinic Cost",
       summary.reportingPeriodClinicCost === null ? "Not reported" : summary.reportingPeriodClinicCost,
@@ -584,14 +595,12 @@ const ExportService = (() => {
     currencyCells.push([costRow, 1], [costRow + 1, 1]);
     rows.push([
       "Estimated Value per $1 of Reported Clinic Cost",
-      summary.valueToCostRatio === null ? "Not available" : summary.valueToCostRatio,
+      displayedRatio === null ? "Not available" : displayedRatio,
     ]);
     currencyCells.push([costRow + 2, 1]);
     rows.push([
-      "Estimated Value as a Share of Reported Clinic Cost",
-      summary.reportingPeriodClinicCost > 0
-        ? summary.clinicalServiceValue / summary.reportingPeriodClinicCost
-        : "Not available",
+      "Estimated Value as a Percentage of Reported Clinic Cost",
+      displayedRatio === null ? "Not available" : displayedRatio,
     ]);
     percentageCells.push([costRow + 3, 1]);
     const costNoteRow = rows.length;
@@ -703,7 +712,7 @@ const ExportService = (() => {
     });
     percentageCells.forEach(([row, column]) => {
       const cell = sheet[XLSX.utils.encode_cell({ r: row, c: column })];
-      if (cell) cell.s = { ...(cell.s || {}), numFmt: "0.0%" };
+      if (cell) cell.s = { ...(cell.s || {}), numFmt: "0.00%" };
     });
     for (let row = serviceDataStartRow; row <= serviceTotalRow; row += 1) {
       [3, 4].forEach(column => {
@@ -1073,14 +1082,19 @@ ${charts.map((_chart, index) => `  <Relationship Id="rId${index + 1}" Type="http
 
     const costReported = Number.isFinite(summary.reportingPeriodClinicCost) && summary.reportingPeriodClinicCost >= 0;
     const hasCostRatio = costReported && summary.reportingPeriodClinicCost > 0 && Number.isFinite(summary.valueToCostRatio);
+    const displayedRatio = hasCostRatio ? Number(summary.valueToCostRatio.toFixed(2)) : null;
+    const displayedComparisonPercent = displayedRatio === null ? null : (displayedRatio - 1) * 100;
+    const comparisonDirection = displayedComparisonPercent > 0
+      ? "higher"
+      : displayedComparisonPercent < 0 ? "lower" : "equal";
     const budgetHTML = costReported ? `
       <section class="report-section cost-comparison">
         <h2>${_escapeHTML(AppCopy.summaryView.costHeading)}</h2>
         <div class="metric-grid metric-grid--two">
           ${metricCard("Reported clinic cost", _fmt(summary.reportingPeriodClinicCost), "Total clinic cost reported for this period.")}
           ${metricCard("Estimated total value", _fmt(summary.totalEstimatedValue), "Estimated value of the activity entered.")}
-          ${metricCard(AppCopy.summaryView.valuePerDollarLabel, !hasCostRatio ? "Not available" : `$${summary.valueToCostRatio.toFixed(2)}`)}
-          ${metricCard(AppCopy.summaryView.benchmarkComparisonLabel, summary.reportingPeriodClinicCost > 0 && Number.isFinite(summary.benchmarkValueROI) ? `${Math.abs(summary.benchmarkValueROI).toFixed(1)}% ${summary.benchmarkValueROI > 0 ? "higher" : summary.benchmarkValueROI < 0 ? "lower" : "equal"}` : "Not available", "Estimated value compared with reported clinic cost.")}
+          ${metricCard(AppCopy.summaryView.valuePerDollarLabel, displayedRatio === null ? "Not available" : `$${displayedRatio.toFixed(2)}`)}
+          ${metricCard(AppCopy.summaryView.benchmarkComparisonLabel, displayedComparisonPercent === null ? "Not available" : `${Math.abs(displayedComparisonPercent).toFixed(2)}% ${comparisonDirection}`, "Estimated value compared with reported clinic cost.")}
         </div>
         <p class="callout callout--note">${_escapeHTML(AppCopy.summary.costComparisonNote)}</p>
       </section>

@@ -557,9 +557,16 @@ const ImpactSummaryView = (() => {
     section.className = "summary-section budget-metrics";
     section.setAttribute("aria-labelledby", "budget-metrics-heading");
 
-    const ratioText = summary.valueToCostRatio !== null ? `${summary.valueToCostRatio.toFixed(2)}` : "—";
-    const benchmarkDirection = summary.benchmarkValueROI > 0 ? "higher" : summary.benchmarkValueROI < 0 ? "lower" : "equal";
-    const benchmarkPercent = Math.abs(summary.benchmarkValueROI || 0).toFixed(1);
+    const displayedRatio = Number.isFinite(summary.valueToCostRatio)
+      ? Number(summary.valueToCostRatio.toFixed(2))
+      : null;
+    const ratioText = displayedRatio !== null ? displayedRatio.toFixed(2) : "—";
+    const comparisonPercent = displayedRatio === null ? 0 : (displayedRatio - 1) * 100;
+    const benchmarkDirection = comparisonPercent > 0 ? "higher" : comparisonPercent < 0 ? "lower" : "equal";
+    const benchmarkPercent = Math.abs(comparisonPercent).toFixed(2);
+    const benchmarkText = displayedRatio === null
+      ? "Not available"
+      : `${benchmarkPercent}% ${benchmarkDirection}`;
     const totalValueNote = _totalValueNote(summary.impactMethod);
 
     section.innerHTML = `
@@ -571,7 +578,7 @@ const ImpactSummaryView = (() => {
         ${_buildMetric("Reported clinic cost", Formatting.currency(summary.reportingPeriodClinicCost), "Total clinic cost reported for this period.")}
         ${_buildMetric("Estimated total value", Formatting.currency(summary.totalEstimatedValue), totalValueNote)}
         ${_buildMetric(AppCopy.summaryView.valuePerDollarLabel, `$${ratioText}`, "Estimated value for every $1 of reported clinic cost.")}
-        ${_buildMetric(AppCopy.summaryView.benchmarkComparisonLabel, `${benchmarkPercent}% ${benchmarkDirection}`, "The estimated total value provided by the clinic compared with the reported clinic cost.")}
+        ${_buildMetric(AppCopy.summaryView.benchmarkComparisonLabel, benchmarkText, "The estimated total value provided by the clinic compared with the reported clinic cost.")}
       </div>
       <p class="summary-section__note">${AppCopy.summary.costComparisonNote}</p>
     `;

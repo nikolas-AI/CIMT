@@ -60,9 +60,13 @@ for (const mode of ['clinicalServices','volunteerHours']) {
     assert.match(html,/Reported cost compared with estimated value/);
     assert.match(html,/estimated value per \$1 of reported cost/);
     for(const ratio of [-10,0,10]) {
-      const result=report({mode,cost:1000,mutate:s=>{s.benchmarkValueROI=ratio;}});
-      assert.match(result.html,new RegExp(`${Math.abs(ratio).toFixed(1)}% ${ratio<0?'lower':ratio>0?'higher':'equal'}`));
+      const result=report({mode,cost:1000,mutate:s=>{s.valueToCostRatio=1+ratio/100;s.benchmarkValueROI=ratio;}});
+      assert.match(result.html,new RegExp(`${Math.abs(ratio).toFixed(2)}% ${ratio<0?'lower':ratio>0?'higher':'equal'}`));
     }
+    const rounded=report({mode,cost:1000,mutate:s=>{s.valueToCostRatio=1.066;s.benchmarkValueROI=6.6;}}).html;
+    assert.match(rounded,/\$1\.07/);
+    assert.match(rounded,/7\.00% higher/);
+    assert.doesNotMatch(rounded,/6\.60% higher/);
     const zero=report({mode,cost:1000,mutate:s=>{s.reportingPeriodClinicCost=0;s.valueToCostRatio=null;s.benchmarkValueROI=null;}}).html;
     assert.match(zero,/Value-to-cost comparison is not available/);assert.doesNotMatch(zero,/NaN|Infinity|0\.0% equal/);
   });

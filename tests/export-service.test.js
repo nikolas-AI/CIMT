@@ -362,8 +362,8 @@ test("clinical services Excel export includes an editable activity pie chart", a
     zipCode: "78701",
     reportingPeriodFrom: "2026-01-01",
     reportingPeriodTo: "2026-01-31",
-    reportingPeriodClinicCost: 1000,
-    valueToCostRatio: 0.3,
+    reportingPeriodClinicCost: 281.69,
+    valueToCostRatio: 300 / 281.69,
     clinicalServiceValue: 300,
     totalEstimatedValue: 300,
     serviceBreakdown: [
@@ -427,8 +427,13 @@ test("clinical services Excel export includes an editable activity pie chart", a
   assert.equal(rows[estimatedValueTitleIndex][1], 300);
   assert.equal(exportedSheet[`D${serviceHeaderIndex + 2}`].s.numFmt, "$#,##0.00");
   assert.equal(exportedSheet[`F${serviceHeaderIndex + 2}`].s.numFmt, "0.0%");
+  const costRatioRow = rows.findIndex(row => row[0] === "Estimated Value per $1 of Reported Clinic Cost");
+  const costShareRow = rows.findIndex(row => row[0] === "Estimated Value as a Percentage of Reported Clinic Cost");
+  assert.equal(rows[costRatioRow][1], 1.07);
+  assert.equal(rows[costShareRow][1], 1.07);
+  assert.equal(exportedSheet[`B${costShareRow + 1}`].s.numFmt, "0.00%");
   assert.equal(exportedSheet[`A${serviceHeaderIndex + 2}`].v, "Higher Value");
-  assert.ok(rows.some(row => row[0] === "Reported Clinic Cost" && row[1] === 1000));
+  assert.ok(rows.some(row => row[0] === "Reported Clinic Cost" && row[1] === 281.69));
   assert.ok(rows.some(row => row[0] === context.AppCopy.summary.costComparisonNote));
   assert.ok(rows.some(row => row[0] === "Reference Organization"));
   assert.equal(rows.at(-1)[0], context.AppCopy.summary.shortDisclaimer());
@@ -488,8 +493,8 @@ test("volunteer Excel export includes hours by role in its activity pie chart", 
     zipCode: "78701",
     reportingPeriodFrom: "2026-01-01",
     reportingPeriodTo: "2026-01-31",
-    reportingPeriodClinicCost: null,
-    valueToCostRatio: null,
+    reportingPeriodClinicCost: 93.89,
+    valueToCostRatio: 100 / 93.89,
     volunteerValue: 100,
     medicalProfessionalVolunteerValue: 0,
     nonMedicalVolunteerValue: 100,
@@ -535,6 +540,11 @@ test("volunteer Excel export includes hours by role in its activity pie chart", 
   assert.equal(nonMedicalValueRow[1], 100);
   assert.ok(rows.some(row => row[0] === "Total Volunteer Hours" && row[1] === 4));
   assert.ok(rows.some(row => row[0] === "Total Estimated Value" && row[1] === 100));
+  const costRatioRow = rows.findIndex(row => row[0] === "Estimated Value per $1 of Reported Clinic Cost");
+  const costShareRow = rows.findIndex(row => row[0] === "Estimated Value as a Percentage of Reported Clinic Cost");
+  assert.equal(rows[costRatioRow][1], 1.07);
+  assert.equal(rows[costShareRow][1], 1.07);
+  assert.equal(exportedSheet[`B${costShareRow + 1}`].s.numFmt, "0.00%");
 
   const rolesHeaderIndex = rows.findIndex(row => row[0] === "Role");
   assert.deepEqual(rows[rolesHeaderIndex], [
